@@ -1,3 +1,33 @@
+import fs from "fs";
+import path from "path";
+function resolveMissingAlias() {
+  const root = process.cwd();
+  const stub = path.resolve(root, "ee-stub.js");
+  const aliases = { "@react-email/components": stub };
+  const exts = [".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js"];
+  function scan(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === ".next" || entry.name === ".git") continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) scan(full);
+      else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+        const content = fs.readFileSync(full, "utf8");
+        const re = /(?:from|import\s*\()\s*["'](@\/[^"']+)["']/g;
+        let m;
+        while ((m = re.exec(content))) {
+          const imp = m[1];
+          const rel = imp.replace(/^@\//, "");
+          const target = path.join(root, rel);
+          const exists = fs.existsSync(target) || exts.some(e => fs.existsSync(target + e));
+          if (!exists) aliases[imp] = stub;
+        }
+      }
+    }
+  }
+  scan(root);
+  return aliases;
+}
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -380,6 +410,7 @@ const nextConfig = {
       "@sap/hana-client": false,
       "@sap/hana-client/extension/Stream": false,
       "hdb-pool": false,
+      ...resolveMissingAlias(),
     };
 
     // Suppress critical dependency warnings from Jackson's dynamic requires
