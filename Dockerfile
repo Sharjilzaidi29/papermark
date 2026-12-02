@@ -28,6 +28,8 @@ COPY . .
 
 RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" \
     DIRECT_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" \
+    POSTGRES_PRISMA_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder" \
+    POSTGRES_PRISMA_URL_NON_POOLING="postgresql://placeholder:placeholder@localhost:5432/placeholder" \
     NEXTAUTH_SECRET="build-placeholder" \
     NEXTAUTH_URL="http://localhost:3000" \
     HANKO_API_KEY="build-placeholder" \
@@ -37,7 +39,10 @@ RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholde
     STRIPE_WEBHOOK_SECRET="whsec_build_placeholder" \
     SLACK_CLIENT_ID="build-placeholder" \
     SLACK_CLIENT_SECRET="build-placeholder" \
-    npm run build && npm prune --omit=dev && rm -rf .next/cache
+    npm run build && \
+    npm prune --omit=dev && \
+    npm install --no-save prisma@6.5.0 && \
+    rm -rf .next/cache /root/.npm
 
 # Stage 3: Minimal non-root production runtime
 FROM node:24-slim AS runner
@@ -68,8 +73,8 @@ USER nextjs
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD curl -f http://localhost:3000/api/health || curl -f http://localhost:3000/ || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD curl -f http://localhost:3000/api/health || exit 1
 
 ENTRYPOINT ["./entrypoint.sh"]
 CMD ["npm", "run", "start"]

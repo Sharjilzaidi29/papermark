@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# Replace build-time NEXT_PUBLIC_* placeholders with runtime environment variables
+# 1. Replace build-time NEXT_PUBLIC_* placeholders with runtime environment variables
 for var in \
   NEXT_PUBLIC_BASE_URL \
   NEXT_PUBLIC_APP_BASE_HOST \
@@ -17,4 +17,11 @@ do
   fi
 done
 
+# 2. Apply pending Prisma database migrations before serving traffic
+if [ -n "$POSTGRES_PRISMA_URL" ]; then
+  echo "[entrypoint] Running Prisma database migrations..."
+  ./node_modules/.bin/prisma migrate deploy
+fi
+
+echo "[entrypoint] Starting Papermark production server..."
 exec "$@"

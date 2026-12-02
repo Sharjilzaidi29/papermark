@@ -1,34 +1,60 @@
-import fs from "fs";
 import path from "path";
-function resolveMissingAlias() {
-  const root = process.cwd();
-  const stub = path.resolve(root, "ee-stub.js");
-  const aliases = { "@react-email/components": stub };
-  const exts = [".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js"];
-  function scan(dir) {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".next" || entry.name === ".git") continue;
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) scan(full);
-      else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
-        const content = fs.readFileSync(full, "utf8");
-        const re = /(?:from|import\s*\()\s*["'](@\/[^"']+)["']/g;
-        let m;
-        while ((m = re.exec(content))) {
-          const imp = m[1];
-          const rel = imp.replace(/^@\//, "");
-          const target = path.join(root, rel);
-          const exists = fs.existsSync(target) || exts.some(e => fs.existsSync(target + e));
-          if (!exists) aliases[imp] = stub;
-        }
-      }
-    }
-  }
-  scan(root);
-  return aliases;
-}
 /** @type {import('next').NextConfig} */
+const stub = path.resolve(process.cwd(), "ee-stub.js");
+const explicitMissingAliases = Object.fromEntries([
+  "@react-email/components",
+  "@/ee/stripe/currency",
+  "@/ee/features/redaction/components/redaction-jobs-dialog",
+  "@/ee/features/redaction/components/redaction-config-dialog",
+  "@/ee/features/branding/lib/brand-logo",
+  "@/ee/features/request-lists/lib/use-request-list-feature",
+  "@/ee/features/partners/lib/referrals",
+  "@/ee/features/branding/lib/resolve-dataroom-displayed-brand",
+  "@/ee/features/permissions/components/confidential-view/confidential-view-section",
+  "@/lib/oauth/scopes",
+  "@/ee/features/branding/lib/dataroom-banner",
+  "@/ee/features/request-lists/lib/swr/use-viewer-request-list",
+  "@/ee/features/branding/lib/dataroom-viewer-layout",
+  "@/ee/features/branding/lib/use-logo-tone",
+  "@/ee/features/conversations/components/viewer/conversation-sidebar-provider",
+  "@/ee/features/request-lists/components/viewer/request-list-sheet",
+  "@/ee/features/request-lists/lib/events",
+  "@/ee/features/request-lists/components/viewer/request-list-button",
+  "@/ee/features/permissions/components/confidential-view/confidential-view-overlay",
+  "@/lib/trigger/send-scheduled-email",
+  "@/ee/features/conversions/lib/trigger/convert-files",
+  "@/lib/api/errors",
+  "@/ee/features/branding/lib/resolve-base-brand",
+  "@/ee/features/branding/lib/resolve-public-link-meta",
+  "@/ee/features/request-lists/lib/assignments",
+  "@/ee/features/conversations/api/send-conversation-mention-notification",
+  "@/ee/features/branding/lib/delete-team-brand",
+  "@/ee/features/branding/lib/prepare-brand-write",
+  "@/lib/dataroom/apply-default-permissions",
+  "@/ee/features/branding/lib/upsert-dataroom-brand",
+  "@/ee/features/conversations/api/team-questions-route",
+  "@/ee/features/billing/dataroom-trial/lib/trigger/send-scheduled-email",
+  "@/lib/api/auth/restricted-tokens",
+  "@/ee/limits/can-create-premium-team",
+  "@/ee/limits/can-create-unlimited-team",
+  "@/ee/features/branding/components/banner-editor",
+  "@/ee/features/branding/components/branding-link-preview-form",
+  "@/ee/features/branding/components/branding-preview-chrome",
+  "@/ee/features/branding/components/collapsible-branding-section",
+  "@/ee/features/branding/components/dataroom-layout-preset-cards",
+  "@/ee/features/branding/components/team-brand-switcher",
+  "@/ee/features/branding/lib/auto-fill-result",
+  "@/ee/features/dataroom-analytics/pages/dataroom-analytics-page",
+  "@/ee/features/branding/components/branding-social-preview-readonly",
+  "@/ee/features/branding/components/visitor-language-card",
+  "@/ee/features/request-lists/components/request-list-settings-card",
+  "@/ee/features/request-lists/components/request-list-view",
+  "@/ee/features/redaction/components/redaction-launcher",
+  "@/ee/features/redaction/components/redaction-workspace",
+  "@/ee/features/branding/lib/use-branding-preview-params",
+  "@/ee/features/partners/pages/partner-program",
+  "@/ee/features/branding/lib/dataroom-preview-presets",
+].map((id) => [id, stub]));
 const nextConfig = {
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
@@ -410,7 +436,7 @@ const nextConfig = {
       "@sap/hana-client": false,
       "@sap/hana-client/extension/Stream": false,
       "hdb-pool": false,
-      ...resolveMissingAlias(),
+      ...explicitMissingAliases,
     };
 
     // Suppress critical dependency warnings from Jackson's dynamic requires
